@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="Shapewars/Shapewars.vcxproj" Id="295208da-7966-4bd6-9b6a-da2852f39bbf" />
+</Solution>
