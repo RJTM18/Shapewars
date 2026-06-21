@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 4.4.0)
+
+project(Shapewars)
+
+set(CMAKE_CXX_STANDARD 17)
+
+include_directories(include)
+
+add_executable(Shapewars
+    src/main.cpp
+    src/colisiones.cpp
+    src/MotorJuego.cpp
+)
