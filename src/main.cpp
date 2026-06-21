@@ -1,6 +1,7 @@
 #include <iostream>
 #include <chrono>
 #include <thread>
+#include <conio.h>
 // #include "Estructuras.h"
 // #include "MotorJuego.h"
 
@@ -13,9 +14,34 @@ bool juegoEnEjecucion = true;
 // ==========================================
 
 void ProcesarEntrada() {
-    // Aquí capturaremos W, A, S, D y Espacio sin pausar el juego (T2.2)
-}
+    if (_kbhit()) {
+        char tecla = _getch();
 
+        const int LIMITE_IZQ = 0;
+        const int LIMITE_DER = 80; 
+        const int LIMITE_SUP = 0;
+        const int LIMITE_INF = 40;
+
+        // Al evaluar, verificamos la tecla Y que no estemos tocando el borde
+        if ((tecla == 'w' || tecla == 'W') && Jugador.y > LIMITE_SUP) {
+            Jugador.y--;
+        }
+        else if ((tecla == 's' || tecla == 'S') && Jugador.y < LIMITE_INF) {
+            Jugador.y++;
+        }
+        else if ((tecla == 'a' || tecla == 'A') && Jugador.x > LIMITE_IZQ) {
+            Jugador.x--;
+        }
+        else if ((tecla == 'd' || tecla == 'D') && Jugador.x < LIMITE_DER) {
+            // Nota: Si tu nave mide 6 caracteres de ancho, el límite sería (LIMITE_DER - 6)
+            Jugador.x++;
+        }
+        else if (tecla == ' ') {
+            DispararProyectil();
+        }
+    }
+}
+    
 void ActualizarFisica() {
     // Aquí moveremos las naves, calcularemos colisiones y reduciremos HP (Fase 3)
 }
