@@ -2,9 +2,9 @@
 #include <chrono>
 #include <thread>
 #include <conio.h>
-// #include "Estructuras.h"
-// #include "MotorJuego.h"
-
+#include "Estructuras.h"
+#include "diseños.h"
+#include "MotorJuego.h" 
 // Variable de control global (o dentro del struct ControlJuego que definimos antes)
 bool juegoEnEjecucion = true;
 
@@ -43,10 +43,21 @@ void ProcesarEntrada() {
 }
     
 void ActualizarFisica() {
-    // Aquí moveremos las naves, calcularemos colisiones y reduciremos HP (Fase 3)
+    // 1. Mover proyectiles y naves, y decidir disparos de la IA
+    ActualizarIAEnemiga();
+
+    // 2. Limpiar memoria de elementos que salieron de la pantalla tras moverse
+    LimpiarMemoriaFueraDePantalla();
+
+    // (Aquí irá la lógica de Colisiones T3.3 más adelante)
 }
 
-void RenderizarPantalla(const Entidad& jugador, Entidad** listaEntidades, int maxEntidades, Projectile* listaProyectiles, int maxProyectiles) {
+void RenderizarPantalla(
+    const Entidad& jugador, 
+    Entidad** listaEntidades, 
+    int maxEntidades, 
+    Projectile** listaProyectiles, 
+    int maxProyectiles) {
     // 1. Mover el cursor al inicio (0,0) usando secuencias ANSI
     std::cout << "\033[H";
 
@@ -128,7 +139,7 @@ void RenderizarPantalla(const Entidad& jugador, Entidad** listaEntidades, int ma
 }
 
 
-
+srand(time(NULL)); // Inicializar la semilla de tiempo para generar posiciones aleatorias de enemigos en la Fase 3
 
 // ==========================================
 // FUNCIÓN PRINCIPAL (GAME LOOP)
@@ -146,7 +157,7 @@ int main() {
         ActualizarFisica();
 
         // FASE 3: DIBUJADO (Render)
-        RenderizarPantalla();
+        RenderizarPantalla(a,b,c,d,e);
 
         // FASE 4: CONTROL DE FOTOGRAMAS (FPS)
         // Pausa el hilo de ejecución por 33 milisegundos (aprox 30 FPS)
