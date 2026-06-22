@@ -1,0 +1,345 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <cstdlib>
+#include <ctime>
+#include <conio.h>
+#include <windows.h>
+
+const int ANCHO = 40;
+const int ALTO  = 20;
+
+const std::string ARTE_PRESENTACION =
+    "  ====================================\n"
+    "          G U E R R A   D E\n"
+    "            F I G U R A S\n"
+    "  ====================================\n"
+    "              /\\\n"
+    "             /__\\\n"
+    "        Una guerra eterna entre\n"
+    "        triangulos, cuadrados y\n"
+    "             circulos.\n\n"
+    "        [1] Iniciar Juego\n"
+    "        [2] Instrucciones\n"
+    "        [3] Salir\n";
+
+const std::string ARTE_INSTRUCCIONES =
+    "  ====================================\n"
+    "            INSTRUCCIONES\n"
+    "  ====================================\n"
+    "   Mover:     W A S D\n"
+    "   Disparar:  ESPACIO\n"
+    "   Salir:     Q\n\n"
+    "   Eres la nave triangular   ^\n"
+    "   No dispares a tus aliados.\n"
+    "   Destruye a los enemigos del nivel.\n\n"
+    "   Nivel 1: aliado circulo (O), enemigo cuadrado (#)\n"
+    "   Nivel 2: aliado cuadrado (#), enemigo circulo (O)\n"
+    "   Nivel 3: todos son enemigos\n\n"
+    "        [ENTER] Volver al menu\n";
+
+const std::string ARTE_GANASTE =
+    "  ====================================\n"
+    "             G A N A S T E\n"
+    "  ====================================\n"
+    "               \\o/\n"
+    "                |\n"
+    "               / \\\n"
+    "   La nacion triangular ha prevalecido.\n";
+
+const std::string ARTE_PERDISTE =
+    "  ====================================\n"
+    "            P E R D I S T E\n"
+    "  ====================================\n"
+    "               X X\n"
+    "              BOOM!\n"
+    "   Tu nave triangular fue destruida.\n";
+
+const std::string PLANETA_TRIANGULAR =
+    "     /\\\n"
+    "    /  \\\n"
+    "   / /\\ \\\n"
+    "  /_/__\\_\\\n"
+    " Planeta Triangular\n";
+
+const std::string PLANETA_CUADRADO =
+    " +--------+\n"
+    " | []  [] |\n"
+    " |  [##]  |\n"
+    " | []  [] |\n"
+    " +--------+\n"
+    " Planeta Cuadrado\n";
+
+const std::string PLANETA_CIRCULAR =
+    "   .----.\n"
+    "  / o  o \\\n"
+    " |   ()   |\n"
+    "  \\ ---- /\n"
+    "   '----'\n"
+    " Planeta Circular\n";
+
+struct Entidad {
+    int x, y;
+    int hp;
+    char figura;
+    int rol;
+    bool activo;
+};
+
+int rolAliado;
+int rolEnemigo;
+char figuraAliado;
+char figuraEnemigo;
+
+void limpiar() {
+    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+    COORD inicio = {0, 0};
+    DWORD escritos;
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    GetConsoleScreenBufferInfo(h, &info);
+    DWORD total = info.dwSize.X * info.dwSize.Y;
+    FillConsoleOutputCharacter(h, ' ', total, inicio, &escritos);
+    SetConsoleCursorPosition(h, inicio);
+}
+
+void configurarNivel(int nivel) {
+    if (nivel == 1) {
+        figuraAliado  = 'O';
+        figuraEnemigo = '#';
+    } else if (nivel == 2) {
+        figuraAliado  = '#';
+        figuraEnemigo = 'O';
+    } else {
+        figuraAliado  = ' ';
+        figuraEnemigo = '#';
+    }
+    rolAliado  = 1;
+    rolEnemigo = 2;
+}
+
+void mostrarCutscene(int nivel) {
+    limpiar();
+    std::cout << "  ====================================\n";
+    if (nivel == 1) {
+        std::cout << "              NIVEL 1\n";
+        std::cout << "  ====================================\n";
+        std::cout << "  Los triangulos y circulos se alian\n";
+        std::cout << "  contra el imperio cuadrado.\n\n";
+        std::cout << "  Aliado:  circulo  (O)\n";
+        std::cout << "  Enemigo: cuadrado (#)\n";
+    } else if (nivel == 2) {
+        std::cout << "              NIVEL 2\n";
+        std::cout << "  ====================================\n";
+        std::cout << "  Los circulos te traicionan.\n";
+        std::cout << "  Ahora te alias con los cuadrados.\n\n";
+        std::cout << "  Aliado:  cuadrado (#)\n";
+        std::cout << "  Enemigo: circulo  (O)\n";
+    } else {
+        std::cout << "              NIVEL 3\n";
+        std::cout << "  ====================================\n";
+        std::cout << "  Todos te han traicionado.\n";
+        std::cout << "  Estas solo contra el mundo.\n\n";
+        std::cout << "  No hay aliados.\n";
+        std::cout << "  Enemigos: todas las figuras (#)\n";
+    }
+    std::cout << "\n  [ENTER] Comenzar batalla\n";
+    std::cin.get();
+}
+
+int jugarNivel(int nivel) {
+    configurarNivel(nivel);
+
+    Entidad jugador;
+    jugador.x = ANCHO / 2;
+    jugador.y = ALTO - 2;
+    jugador.hp = 10;
+    jugador.figura = '^';
+    jugador.rol = 0;
+    jugador.activo = true;
+
+    std::vector<Entidad> enemigos;
+    std::vector<Entidad> aliados;
+    std::vector<Entidad> balas;
+
+    int bajasNecesarias = 5;
+    int bajas = 0;
+    int contadorSpawn = 0;
+    bool tieneAliados = (nivel != 3);
+
+    while (jugador.hp > 0 && bajas < bajasNecesarias) {
+
+        if (_kbhit()) {
+            char t = _getch();
+            if (t == 'a' && jugador.x > 1) jugador.x--;
+            if (t == 'd' && jugador.x < ANCHO - 2) jugador.x++;
+            if (t == 'w' && jugador.y > 1) jugador.y--;
+            if (t == 's' && jugador.y < ALTO - 2) jugador.y++;
+            if (t == ' ') {
+                Entidad b;
+                b.x = jugador.x;
+                b.y = jugador.y - 1;
+                b.hp = 0;
+                b.figura = '|';
+                b.rol = 0;
+                b.activo = true;
+                balas.push_back(b);
+            }
+            if (t == 'q') return -1;
+        }
+
+        contadorSpawn++;
+        if (contadorSpawn >= 8) {
+            contadorSpawn = 0;
+            Entidad e;
+            e.x = 1 + rand() % (ANCHO - 2);
+            e.y = 1;
+            e.hp = 1;
+            e.figura = figuraEnemigo;
+            e.rol = rolEnemigo;
+            e.activo = true;
+            enemigos.push_back(e);
+
+            if (tieneAliados && rand() % 2 == 0) {
+                Entidad a;
+                a.x = 1 + rand() % (ANCHO - 2);
+                a.y = 1;
+                a.hp = 1;
+                a.figura = figuraAliado;
+                a.rol = rolAliado;
+                a.activo = true;
+                aliados.push_back(a);
+            }
+        }
+
+        for (size_t i = 0; i < enemigos.size(); i++) {
+            enemigos[i].y++;
+            if (enemigos[i].x == jugador.x && enemigos[i].y == jugador.y) {
+                jugador.hp -= 2;
+                enemigos[i].activo = false;
+            }
+            if (enemigos[i].y >= ALTO - 1) enemigos[i].activo = false;
+        }
+        for (size_t i = 0; i < aliados.size(); i++) {
+            aliados[i].y++;
+            if (aliados[i].y >= ALTO - 1) aliados[i].activo = false;
+        }
+
+        for (size_t i = 0; i < balas.size(); i++) {
+            balas[i].y--;
+            if (balas[i].y < 1) {
+                balas[i].activo = false;
+                continue;
+            }
+            for (size_t j = 0; j < enemigos.size(); j++) {
+                if (enemigos[j].activo && balas[i].activo &&
+                    balas[i].x == enemigos[j].x && balas[i].y == enemigos[j].y) {
+                    enemigos[j].activo = false;
+                    balas[i].activo = false;
+                    bajas++;
+                }
+            }
+            for (size_t j = 0; j < aliados.size(); j++) {
+                if (aliados[j].activo && balas[i].activo &&
+                    balas[i].x == aliados[j].x && balas[i].y == aliados[j].y) {
+                    balas[i].activo = false;
+                    jugador.hp -= 1;
+                }
+            }
+        }
+
+        std::vector<Entidad> tmpE, tmpA, tmpB;
+        for (size_t i = 0; i < enemigos.size(); i++) if (enemigos[i].activo) tmpE.push_back(enemigos[i]);
+        for (size_t i = 0; i < aliados.size(); i++) if (aliados[i].activo) tmpA.push_back(aliados[i]);
+        for (size_t i = 0; i < balas.size(); i++) if (balas[i].activo) tmpB.push_back(balas[i]);
+        enemigos = tmpE;
+        aliados = tmpA;
+        balas = tmpB;
+
+        std::vector<std::string> pantalla(ALTO, std::string(ANCHO, ' '));
+        for (int x = 0; x < ANCHO; x++) {
+            pantalla[0][x] = '=';
+            pantalla[ALTO - 1][x] = '=';
+        }
+        for (int y = 0; y < ALTO; y++) {
+            pantalla[y][0] = '|';
+            pantalla[y][ANCHO - 1] = '|';
+        }
+
+        for (size_t i = 0; i < enemigos.size(); i++) pantalla[enemigos[i].y][enemigos[i].x] = enemigos[i].figura;
+        for (size_t i = 0; i < aliados.size(); i++) pantalla[aliados[i].y][aliados[i].x] = aliados[i].figura;
+        for (size_t i = 0; i < balas.size(); i++) pantalla[balas[i].y][balas[i].x] = '|';
+        pantalla[jugador.y][jugador.x] = jugador.figura;
+
+        limpiar();
+        std::cout << " HP: " << jugador.hp << "   NIVEL: " << nivel
+                  << "   BAJAS: " << bajas << "/" << bajasNecesarias << "\n";
+        if (nivel == 3)
+            std::cout << " OBJETIVO: destruye a todos. No hay aliados.\n";
+        else
+            std::cout << " OBJETIVO: destruye los enemigos (" << figuraEnemigo
+                      << "). NO dispares a los aliados (" << figuraAliado << ").\n";
+        for (int y = 0; y < ALTO; y++) std::cout << pantalla[y] << "\n";
+
+        Sleep(80);
+    }
+
+    if (jugador.hp <= 0) return 0;
+    return 1;
+}
+
+int main() {
+    SetConsoleOutputCP(437);
+    srand((unsigned)time(0));
+
+    bool salir = false;
+    while (!salir) {
+        limpiar();
+        std::cout << ARTE_PRESENTACION;
+        std::cout << "\n Selecciona una opcion: ";
+        char op = _getch();
+
+        if (op == '1') {
+            limpiar();
+            std::cout << " ZONA DE CONFLICTO\n\n";
+            std::cout << PLANETA_TRIANGULAR << "\n";
+            std::cout << PLANETA_CUADRADO << "\n";
+            std::cout << PLANETA_CIRCULAR << "\n";
+            std::cout << " [ENTER] Continuar\n";
+            std::cin.get();
+
+            bool gano = true;
+            for (int nivel = 1; nivel <= 3; nivel++) {
+                mostrarCutscene(nivel);
+                int r = jugarNivel(nivel);
+                if (r == -1) {
+                    gano = false;
+                    break;
+                }
+                if (r == 0) {
+                    gano = false;
+                    limpiar();
+                    std::cout << ARTE_PERDISTE;
+                    std::cout << "\n [ENTER] Volver al menu\n";
+                    std::cin.get();
+                    break;
+                }
+            }
+            if (gano) {
+                limpiar();
+                std::cout << ARTE_GANASTE;
+                std::cout << "\n [ENTER] Volver al menu\n";
+                std::cin.get();
+            }
+        } else if (op == '2') {
+            limpiar();
+            std::cout << ARTE_INSTRUCCIONES;
+            std::cin.get();
+        } else if (op == '3') {
+            salir = true;
+        }
+    }
+
+    limpiar();
+    std::cout << " Gracias por jugar Guerra de Figuras.\n";
+    return 0;
+}
